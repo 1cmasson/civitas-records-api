@@ -1,0 +1,25 @@
+{
+  "name": "@civitas/discovery",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@civitas/types": "workspace:*",
+    "@civitas/config": "workspace:*",
+    "@civitas/db": "workspace:*",
+    "@civitas/utils": "workspace:*",
+    "yaml": "^2.3.0",
+    "fastify": "^4.26.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.0"
+  }
+}

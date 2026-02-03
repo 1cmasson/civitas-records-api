@@ -1,0 +1,32 @@
+{
+  "name": "civitas-records",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Public records for public interest - tracking money in local politics",
+  "keywords": ["civic-data", "transparency", "campaign-finance", "open-government"],
+  "license": "MIT",
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "clean": "turbo clean && rm -rf node_modules",
+    "db:generate": "pnpm --filter @civitas/db generate",
+    "db:migrate": "pnpm --filter @civitas/db migrate",
+    "db:push": "pnpm --filter @civitas/db push",
+    "db:seed": "pnpm --filter @civitas/db seed",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "prettier": "^3.2.0",
+    "turbo": "^2.0.0",
+    "typescript": "^5.3.0"
+  }
+}
