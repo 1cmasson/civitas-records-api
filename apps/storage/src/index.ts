@@ -1,12 +1,9 @@
 /**
  * @civitas/storage - Data Storage Service
- * Placeholder for Phase 2 implementation
+ * REST API for document ingestion and data provenance
  */
 
-console.log('🗄️  Civitas Storage Service');
-console.log('   This service will provide:');
-console.log('   - Database access layer');
-console.log('   - Repository pattern for entities');
-console.log('   - Internal API for other services');
-console.log('');
-console.log('   Implementation coming in Phase 2');
+export * from './app.js';
+export * from './services/index.js';
+export * from './schemas/index.js';
+export * from './errors/index.js';

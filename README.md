@@ -64,15 +64,90 @@ Civitas Records is a platform for collecting, normalizing, and analyzing public 
 # Start all services in development mode
 pnpm dev
 
+# Start storage service only
+pnpm --filter @civitas/storage dev
+
 # Run type checking
 pnpm typecheck
 
 # Build all packages
 pnpm build
 
+# Run tests
+pnpm test
+
 # View job queue dashboard (requires --profile monitoring)
 docker compose --profile monitoring up -d
 # Then visit http://localhost:3005
+```
+
+## Storage Service API
+
+The storage service provides REST endpoints for managing civic data provenance.
+
+### Health Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /health` | Liveness probe - always 200 if running |
+| `GET /ready` | Readiness probe - checks DB connection |
+
+### Regions API
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/regions` | List regions (filter by parentId, regionType) |
+| `GET /api/regions/:id` | Get region by ID |
+| `GET /api/regions/:id/children` | Get child regions |
+| `GET /api/regions/:id/ancestors` | Get region hierarchy |
+| `POST /api/regions` | Create new region |
+| `PATCH /api/regions/:id` | Update region |
+| `DELETE /api/regions/:id` | Delete region |
+
+### Sources API
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/sources` | List sources (filter by regionId, status) |
+| `GET /api/sources/:id` | Get source by ID |
+| `POST /api/sources` | Register new data source |
+| `PATCH /api/sources/:id` | Update source |
+| `PATCH /api/sources/:id/status` | Update source status |
+| `DELETE /api/sources/:id` | Delete source |
+
+### Documents API
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/documents` | List documents (filter by sourceId, status) |
+| `GET /api/documents/:id` | Get document by ID with content |
+| `GET /api/documents/stats` | Get document statistics |
+| `POST /api/documents/ingest` | Ingest document (with deduplication) |
+| `DELETE /api/documents/:id` | Delete document |
+
+### Example: Ingest a Document
+
+```bash
+curl -X POST http://localhost:3001/api/documents/ingest \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sourceId": "550e8400-e29b-41d4-a716-446655440000",
+    "url": "https://example.gov/budget-2024.pdf",
+    "content": "... document content ...",
+    "contentType": "application/pdf"
+  }'
+```
+
+Response:
+```json
+{
+  "data": {
+    "id": "...",
+    "status": "created",
+    "contentHash": "sha256:..."
+  },
+  "message": "Document created"
+}
 ```
 
 ## Project Structure

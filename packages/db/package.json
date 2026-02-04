@@ -21,14 +21,14 @@
     "studio": "drizzle-kit studio"
   },
   "dependencies": {
-    "@civitas/types": "workspace:*",
     "@civitas/config": "workspace:*",
-    "drizzle-orm": "^0.29.0",
+    "@civitas/types": "workspace:*",
+    "drizzle-orm": "^0.45.1",
     "postgres": "^3.4.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
-    "drizzle-kit": "^0.20.0",
+    "drizzle-kit": "^0.31.8",
     "tsx": "^4.7.0",
     "typescript": "^5.3.0"
   }

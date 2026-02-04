@@ -35,6 +35,32 @@ services:
       retries: 5
     restart: unless-stopped
 
+  storage:
+    build:
+      context: .
+      dockerfile: apps/storage/Dockerfile
+    container_name: civitas-storage
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3001
+      DATABASE_URL: postgres://${POSTGRES_USER:-civitas}:${POSTGRES_PASSWORD:-localdevpassword}@postgres:5432/${POSTGRES_DB:-civitas_data}
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+
   # BullMQ Board for job queue monitoring (optional)
   bull-board:
     image: deadly0/bull-board
