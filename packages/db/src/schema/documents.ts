@@ -141,3 +141,38 @@ export type NewRawDocument = typeof rawDocuments.$inferInsert;
 
 export type ExtractedRecord = typeof extractedRecords.$inferSelect;
 export type NewExtractedRecord = typeof extractedRecords.$inferInsert;
+
+// Research tasks — persistent lifecycle tracking for researcher agent tasks
+export const researchTasks = pgTable(
+  'research_tasks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+
+    // Input
+    query: text('query').notNull(),
+    entityName: varchar('entity_name', { length: 255 }),
+    entityType: varchar('entity_type', { length: 50 }),
+    domains: jsonb('domains').$type<string[]>().default([]),
+    region: jsonb('region').$type<{ state?: string; county?: string; city?: string }>(),
+
+    // Lifecycle
+    status: varchar('status', { length: 20 }).notNull().default('pending'),
+
+    // Workflow data
+    plan: jsonb('plan').$type<Record<string, unknown> | null>(),
+    results: jsonb('results').$type<Record<string, unknown>[]>().default([]),
+    errors: jsonb('errors').$type<string[]>().default([]),
+    reviewNotes: text('review_notes'),
+
+    // Timestamps
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    statusIdx: index('idx_research_tasks_status').on(table.status),
+    createdIdx: index('idx_research_tasks_created').on(table.createdAt),
+  })
+);
+
+export type ResearchTaskRow = typeof researchTasks.$inferSelect;
+export type NewResearchTaskRow = typeof researchTasks.$inferInsert;

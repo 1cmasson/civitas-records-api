@@ -6,18 +6,18 @@
 
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import { ResearchTaskInputSchema, type ResearchTask, type ResearchTaskStatus, type ReviewPayload } from '../lib/types.js';
+import { ResearchTaskInputSchema, type ResearchTask, type ReviewPayload } from '../lib/types.js';
 import type { ReviewQueue } from '../lib/review-queue.js';
 import type { ResearchWorkflow } from '../agents/workflow.js';
 import { writeApprovedRecords } from '../lib/db-writer.js';
+import { TaskRepository } from '../task-repository.js';
 
 interface RouteContext {
   reviewQueue: ReviewQueue;
   workflow: ResearchWorkflow;
 }
 
-// In-memory task store
-const tasks = new Map<string, ResearchTask>();
+const taskRepo = new TaskRepository();
 
 export async function registerResearchRoutes(
   fastify: FastifyInstance,
@@ -40,18 +40,7 @@ export async function registerResearchRoutes(
     const input = parseResult.data;
     const taskId = randomUUID();
 
-    const task: ResearchTask = {
-      id: taskId,
-      input,
-      status: 'pending',
-      plan: null,
-      results: [],
-      errors: [],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    tasks.set(taskId, task);
+    await taskRepo.create(taskId, input);
 
     // Run the workflow asynchronously
     runWorkflow(taskId, input, workflow, reviewQueue, fastify).catch(error => {
@@ -67,7 +56,8 @@ export async function registerResearchRoutes(
 
   // GET /research/tasks — List all tasks
   fastify.get('/research/tasks', async () => {
-    return Array.from(tasks.values()).map(t => ({
+    const allTasks = await taskRepo.findAll();
+    return allTasks.map(t => ({
       id: t.id,
       query: t.input.query,
       status: t.status,
@@ -79,7 +69,7 @@ export async function registerResearchRoutes(
 
   // GET /research/tasks/:id — Get task details
   fastify.get<{ Params: { id: string } }>('/research/tasks/:id', async (request, reply) => {
-    const task = tasks.get(request.params.id);
+    const task = await taskRepo.findById(request.params.id);
     if (!task) {
       return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Task not found' } });
     }
@@ -88,7 +78,7 @@ export async function registerResearchRoutes(
 
   // GET /research/tasks/:id/results — Get extracted results
   fastify.get<{ Params: { id: string } }>('/research/tasks/:id/results', async (request, reply) => {
-    const task = tasks.get(request.params.id);
+    const task = await taskRepo.findById(request.params.id);
     if (!task) {
       return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Task not found' } });
     }
@@ -112,18 +102,19 @@ export async function registerResearchRoutes(
   fastify.post<{ Params: { id: string }; Body: { notes?: string } }>(
     '/research/tasks/:id/approve',
     async (request, reply) => {
-      const task = tasks.get(request.params.id);
+      const task = await taskRepo.findById(request.params.id);
       if (!task) {
         return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Task not found' } });
       }
 
-      if (task.status !== 'awaiting_review') {
+      if (task.status !== 'awaiting_review' && task.status !== 'drafted') {
         return reply.status(400).send({
           error: { code: 'INVALID_STATE', message: `Task is in "${task.status}" state, expected "awaiting_review"` },
         });
       }
 
-      const approved = reviewQueue.approve(request.params.id, (request.body as { notes?: string })?.notes);
+      const notes = (request.body as { notes?: string })?.notes;
+      const approved = reviewQueue.approve(request.params.id, notes);
       if (!approved) {
         return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'No review payload found' } });
       }
@@ -131,12 +122,11 @@ export async function registerResearchRoutes(
       // Write to database
       const writeResult = await writeApprovedRecords(approved);
 
-      task.status = 'approved';
-      task.updatedAt = new Date();
+      await taskRepo.approve(request.params.id, notes);
 
       return {
         taskId: task.id,
-        status: 'approved',
+        status: 'published',
         writeResult,
       };
     }
@@ -146,22 +136,22 @@ export async function registerResearchRoutes(
   fastify.post<{ Params: { id: string }; Body: { notes?: string } }>(
     '/research/tasks/:id/reject',
     async (request, reply) => {
-      const task = tasks.get(request.params.id);
+      const task = await taskRepo.findById(request.params.id);
       if (!task) {
         return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Task not found' } });
       }
 
-      if (task.status !== 'awaiting_review') {
+      if (task.status !== 'awaiting_review' && task.status !== 'drafted') {
         return reply.status(400).send({
           error: { code: 'INVALID_STATE', message: `Task is in "${task.status}" state, expected "awaiting_review"` },
         });
       }
 
-      reviewQueue.reject(request.params.id, (request.body as { notes?: string })?.notes);
-      task.status = 'rejected';
-      task.updatedAt = new Date();
+      const notes = (request.body as { notes?: string })?.notes;
+      reviewQueue.reject(request.params.id, notes);
+      await taskRepo.decline(request.params.id, notes);
 
-      return { taskId: task.id, status: 'rejected' };
+      return { taskId: task.id, status: 'declined' };
     }
   );
 
@@ -169,12 +159,12 @@ export async function registerResearchRoutes(
   fastify.put<{ Params: { id: string } }>(
     '/research/tasks/:id/results',
     async (request, reply) => {
-      const task = tasks.get(request.params.id);
+      const task = await taskRepo.findById(request.params.id);
       if (!task) {
         return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Task not found' } });
       }
 
-      if (task.status !== 'awaiting_review') {
+      if (task.status !== 'awaiting_review' && task.status !== 'drafted') {
         return reply.status(400).send({
           error: { code: 'INVALID_STATE', message: `Task is in "${task.status}" state, expected "awaiting_review"` },
         });
@@ -193,8 +183,7 @@ export async function registerResearchRoutes(
         return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'No review payload found' } });
       }
 
-      task.results = updated.records;
-      task.updatedAt = new Date();
+      await taskRepo.updateResults(request.params.id, updated.records, task.errors);
 
       return { taskId: task.id, status: 'awaiting_review', recordCount: updated.records.length };
     }
@@ -219,11 +208,8 @@ async function runWorkflow(
   reviewQueue: ReviewQueue,
   fastify: FastifyInstance,
 ): Promise<void> {
-  const task = tasks.get(taskId);
-  if (!task) return;
-
   try {
-    updateStatus(task, 'planning');
+    await taskRepo.updateStatus(taskId, 'planning');
     fastify.log.info(`Task ${taskId}: starting workflow`);
 
     const result = await workflow.invoke({
@@ -241,18 +227,21 @@ async function runWorkflow(
 
     fastify.log.info(`Task ${taskId}: workflow finished. currentStep=${result.currentStep}, sources=${result.discoveredSources.length}, browserResults=${result.browserResults.length}, records=${result.extractedRecords.length}, errors=${result.errors.length}`);
 
-    task.plan = result.plan;
-    task.results = result.extractedRecords;
-    task.errors = result.errors;
+    // Persist plan and results
+    if (result.plan) {
+      await taskRepo.updatePlan(taskId, result.plan);
+    }
+    await taskRepo.updateResults(taskId, result.extractedRecords, result.errors);
 
     if (result.currentStep === 'failed' || result.errors.length > 0) {
-      updateStatus(task, 'failed');
+      await taskRepo.updateStatus(taskId, 'failed');
       return;
     }
 
     if (result.extractedRecords.length === 0) {
-      updateStatus(task, 'failed');
-      task.errors.push('No records were extracted from any source');
+      const errors = [...result.errors, 'No records were extracted from any source'];
+      await taskRepo.updateResults(taskId, result.extractedRecords, errors);
+      await taskRepo.updateStatus(taskId, 'failed');
       return;
     }
 
@@ -273,23 +262,23 @@ async function runWorkflow(
       });
     }
 
-    updateStatus(task, 'awaiting_review');
+    await taskRepo.updateStatus(taskId, 'awaiting_review');
     fastify.log.info(`Task ${taskId} completed with ${result.extractedRecords.length} records awaiting review`);
 
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
     const errStack = error instanceof Error ? error.stack : undefined;
-    task.errors.push(errMsg);
+
+    // Persist the error
+    const task = await taskRepo.findById(taskId);
+    const errors = [...(task?.errors ?? []), errMsg];
+    await taskRepo.updateResults(taskId, task?.results ?? [], errors);
+
     if (errStack) {
       fastify.log.error({ err: error, stack: errStack }, `Task ${taskId} failed`);
     } else {
       fastify.log.error(`Task ${taskId} failed: ${errMsg}`);
     }
-    updateStatus(task, 'failed');
+    await taskRepo.updateStatus(taskId, 'failed');
   }
-}
-
-function updateStatus(task: ResearchTask, status: ResearchTaskStatus): void {
-  task.status = status;
-  task.updatedAt = new Date();
 }

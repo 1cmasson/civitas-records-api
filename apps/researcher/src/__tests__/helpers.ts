@@ -30,7 +30,7 @@ export async function waitForTaskCompletion(
 
     const task = JSON.parse(response.body);
 
-    if (['awaiting_review', 'approved', 'rejected', 'failed'].includes(task.status)) {
+    if (['awaiting_review', 'approved', 'rejected', 'drafted', 'published', 'declined', 'failed'].includes(task.status)) {
       return task;
     }
 
@@ -107,6 +107,7 @@ export async function cleanupTestData(): Promise<void> {
     await db.execute(sql`DELETE FROM contributions WHERE source_document_url LIKE 'research://%' OR metadata->>'researchTaskId' IS NOT NULL`);
     await db.execute(sql`DELETE FROM extracted_records WHERE extraction_method = 'researcher_agent'`);
     await db.execute(sql`DELETE FROM raw_documents WHERE url LIKE 'research://%'`);
+    await db.execute(sql`DELETE FROM research_tasks WHERE TRUE`);
     await db.execute(sql`DELETE FROM candidates WHERE source_extracted_record_id IS NULL`);
     await db.execute(sql`DELETE FROM people WHERE first_seen_source_id IN (SELECT id FROM data_sources WHERE name = 'Researcher Agent')`);
     await db.execute(sql`DELETE FROM organizations WHERE first_seen_source_id IN (SELECT id FROM data_sources WHERE name = 'Researcher Agent')`);

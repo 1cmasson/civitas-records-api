@@ -39,6 +39,9 @@ export type ResearchTaskStatus =
   | 'awaiting_review'
   | 'approved'
   | 'rejected'
+  | 'drafted'       // alias for awaiting_review (DB-persisted status)
+  | 'published'     // alias for approved (DB-persisted status)
+  | 'declined'      // alias for rejected (DB-persisted status)
   | 'failed';
 
 // --- Research Task ---
