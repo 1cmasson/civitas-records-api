@@ -7,6 +7,7 @@
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { ResearchTaskInputSchema, type ResearchTask, type ReviewPayload } from '../lib/types.js';
+import { classifyError } from '../lib/research-error.js';
 import type { ReviewQueue } from '../lib/review-queue.js';
 import type { ResearchWorkflow } from '../agents/workflow.js';
 import { writeApprovedRecords } from '../lib/db-writer.js';
@@ -266,18 +267,18 @@ async function runWorkflow(
     fastify.log.info(`Task ${taskId} completed with ${result.extractedRecords.length} records awaiting review`);
 
   } catch (error) {
-    const errMsg = error instanceof Error ? error.message : String(error);
+    const classifiedErr = classifyError('workflow', error);
     const errStack = error instanceof Error ? error.stack : undefined;
 
     // Persist the error
     const task = await taskRepo.findById(taskId);
-    const errors = [...(task?.errors ?? []), errMsg];
+    const errors = [...(task?.errors ?? []), classifiedErr];
     await taskRepo.updateResults(taskId, task?.results ?? [], errors);
 
     if (errStack) {
-      fastify.log.error({ err: error, stack: errStack }, `Task ${taskId} failed`);
+      fastify.log.error({ err: error, stack: errStack }, `Task ${taskId} failed: ${classifiedErr}`);
     } else {
-      fastify.log.error(`Task ${taskId} failed: ${errMsg}`);
+      fastify.log.error(`Task ${taskId} failed: ${classifiedErr}`);
     }
     await taskRepo.updateStatus(taskId, 'failed');
   }

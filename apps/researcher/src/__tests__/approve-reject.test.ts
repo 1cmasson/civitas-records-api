@@ -49,7 +49,8 @@ describe('Approve/Reject Workflow E2E', () => {
     const task = await waitForTaskCompletion(app, taskId);
 
     if (task.status !== 'awaiting_review') {
-      console.log('Task did not reach review state:', task.status, task.errors);
+      console.log('Task did not reach review state:', task.status);
+      task.errors.forEach((e: string) => console.log('  ⚠', e));
       return; // Skip if workflow failed (API issues)
     }
 
@@ -98,7 +99,8 @@ describe('Approve/Reject Workflow E2E', () => {
     const task = await waitForTaskCompletion(app, taskId);
 
     if (task.status !== 'awaiting_review') {
-      console.log('Task did not reach review state:', task.status, task.errors);
+      console.log('Task did not reach review state:', task.status);
+      task.errors.forEach((e: string) => console.log('  ⚠', e));
       return;
     }
 
@@ -137,7 +139,8 @@ describe('Approve/Reject Workflow E2E', () => {
     const task = await waitForTaskCompletion(app, taskId);
 
     if (task.status !== 'awaiting_review') {
-      console.log('Task did not reach review state:', task.status, task.errors);
+      console.log('Task did not reach review state:', task.status);
+      task.errors.forEach((e: string) => console.log('  ⚠', e));
       return;
     }
 

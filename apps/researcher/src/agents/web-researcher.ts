@@ -9,6 +9,7 @@ import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
 import { createLLM } from '../lib/llm.js';
 import { extractJSON } from '../lib/parse-json.js';
+import { classifyError } from '../lib/research-error.js';
 import type { ResearchAgentState, DiscoveredSource } from '../lib/types.js';
 import { HumanMessage, SystemMessage, ToolMessage } from '@langchain/core/messages';
 
@@ -32,8 +33,8 @@ const webSearchTool = tool(
           .filter(u => !u.includes('google.com') && !u.includes('gstatic') && !u.includes('googleapis'))
           .slice(0, 10);
         return JSON.stringify(uniqueUrls.map(url => ({ url, title: url, snippet: '' })));
-      } catch {
-        return JSON.stringify({ results: [], note: 'No search API configured and fallback failed.' });
+      } catch (error) {
+        return JSON.stringify({ results: [], note: classifyError('google-fallback', error) });
       }
     }
 
@@ -51,7 +52,9 @@ const webSearchTool = tool(
       });
 
       if (!response.ok) {
-        throw new Error(`Tavily API error: ${response.statusText}`);
+        const err = new Error(`Tavily API error: ${response.statusText}`);
+        (err as any).status = response.status;
+        throw err;
       }
 
       const data = await response.json() as { results: Array<{ url: string; title: string; content: string }> };
@@ -61,7 +64,7 @@ const webSearchTool = tool(
         snippet: r.content,
       })));
     } catch (error) {
-      return JSON.stringify({ error: String(error) });
+      return JSON.stringify({ error: classifyError('tavily', error) });
     }
   },
   {
@@ -179,7 +182,7 @@ export async function webResearcherAgent(state: ResearchAgentState): Promise<Par
     };
   } catch (error) {
     return {
-      errors: [`Web researcher failed to parse sources: ${String(error)}`],
+      errors: [classifyError('llm:researcher', error)],
       currentStep: 'research_failed',
     };
   }

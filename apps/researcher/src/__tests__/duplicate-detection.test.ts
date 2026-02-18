@@ -45,7 +45,8 @@ describe('Duplicate Detection E2E', () => {
     const task1 = await waitForTaskCompletion(app, taskId1);
 
     if (task1.status !== 'awaiting_review') {
-      console.log('First task did not reach review state:', task1.status, task1.errors);
+      console.log('First task did not reach review state:', task1.status);
+      task1.errors.forEach((e: string) => console.log('  ⚠', e));
       return;
     }
 
@@ -73,7 +74,8 @@ describe('Duplicate Detection E2E', () => {
     const task2 = await waitForTaskCompletion(app, taskId2);
 
     if (task2.status !== 'awaiting_review') {
-      console.log('Second task did not reach review state:', task2.status, task2.errors);
+      console.log('Second task did not reach review state:', task2.status);
+      task2.errors.forEach((e: string) => console.log('  ⚠', e));
       return;
     }
 

@@ -57,6 +57,12 @@ function routeAfterValidation(state: ResearchAgentState): string {
 
 // Error handler node
 function errorNode(state: ResearchAgentState): Partial<ResearchAgentState> {
+  if (state.errors.length > 0) {
+    console.error(`[workflow] Pipeline failed at step "${state.currentStep}" with ${state.errors.length} error(s):`);
+    for (const err of state.errors) {
+      console.error(`  ⚠ ${err}`);
+    }
+  }
   return {
     currentStep: 'failed',
   };

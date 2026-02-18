@@ -52,7 +52,8 @@ describe('FEC Campaign Contributions E2E', () => {
 
     // With DEMO_KEY or no Tavily, the workflow may fail due to rate limits
     if (task.status === 'failed') {
-      console.log('FEC test skipped: workflow failed (likely API rate limits):', task.errors);
+      console.log('FEC test skipped: workflow failed (likely API rate limits):');
+      task.errors.forEach((e: string) => console.log('  ⚠', e));
       return;
     }
 

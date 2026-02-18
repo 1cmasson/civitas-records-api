@@ -7,6 +7,7 @@
 
 import { createLLM } from '../lib/llm.js';
 import { extractJSON } from '../lib/parse-json.js';
+import { classifyError } from '../lib/research-error.js';
 import type { ResearchAgentState, ExtractedRecord } from '../lib/types.js';
 import { randomUUID } from 'node:crypto';
 
@@ -68,6 +69,7 @@ export async function extractorAgent(state: ResearchAgentState): Promise<Partial
   }
 
   const allRecords: ExtractedRecord[] = [];
+  const extractionErrors: string[] = [];
 
   for (const result of browserResults) {
     if (result.error || result.content.length < 50) continue;
@@ -114,8 +116,8 @@ export async function extractorAgent(state: ResearchAgentState): Promise<Partial
         }));
 
         allRecords.push(...records);
-      } catch {
-        // Continue with other chunks/results
+      } catch (error) {
+        extractionErrors.push(classifyError('llm:extractor', error));
       }
     }
   }
@@ -123,6 +125,7 @@ export async function extractorAgent(state: ResearchAgentState): Promise<Partial
   return {
     extractedRecords: allRecords,
     currentStep: allRecords.length > 0 ? 'extraction_complete' : 'extraction_empty',
+    ...(extractionErrors.length > 0 ? { errors: extractionErrors } : {}),
   };
 }
 

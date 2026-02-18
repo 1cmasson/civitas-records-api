@@ -73,7 +73,8 @@ describe('Web Research Politician E2E', () => {
 
     if (task.status === 'failed') {
       // Graceful failure is acceptable for web research (rate limits, API issues)
-      console.log('Web research test completed with failure (likely API limitations):', task.errors);
+      console.log('Web research test completed with failure (likely API limitations):');
+      task.errors.forEach((e: string) => console.log('  ⚠', e));
       // Just verify the task structure is correct
       expect(task.id).toBeDefined();
       return;

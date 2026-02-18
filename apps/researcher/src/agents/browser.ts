@@ -8,6 +8,7 @@
 import { chromium, type Browser, type Page } from 'playwright';
 import { createLLM } from '../lib/llm.js';
 import { extractJSON } from '../lib/parse-json.js';
+import { classifyError } from '../lib/research-error.js';
 import type { ResearchAgentState, BrowserResult, DiscoveredSource } from '../lib/types.js';
 
 let browserInstance: Browser | null = null;
@@ -82,11 +83,11 @@ async function tryDirectAPI(url: string, entityName: string, domain: string): Pr
 
       if (searchResp.status === 429) {
         console.error(`[browser] FEC API rate limited. Set FEC_API_KEY env var for higher limits.`);
-        return null; // Fall through to browser scraping
+        return { url, content: '', contentType: 'html' as const, error: classifyError('fec-api', { message: 'Set FEC_API_KEY for higher limits', status: 429 }) };
       }
       if (!searchResp.ok) {
         console.error(`[browser] FEC API error: ${searchResp.status} ${searchResp.statusText}`);
-        return null;
+        return { url, content: '', contentType: 'html' as const, error: classifyError('fec-api', { message: searchResp.statusText, status: searchResp.status }) };
       }
 
       const searchData = await searchResp.json() as { results?: Array<{ candidate_id: string; name: string; office_full: string; state: string; party_full: string; cycles: number[] }> };
@@ -142,7 +143,7 @@ async function tryDirectAPI(url: string, entityName: string, domain: string): Pr
       return null;
     }
   } catch (error) {
-    console.error(`[browser] Direct API failed:`, String(error));
+    console.error(`[browser] Direct API failed:`, classifyError('fec-api', error));
   }
   return null;
 }
@@ -173,7 +174,9 @@ async function navigateAndExtract(
         if (body.length > 100 && body.length < 500000) {
           apiResponses.push(`API Response from ${url}:\n${body}`);
         }
-      } catch { /* ignore */ }
+      } catch (error) {
+        console.warn(`[browser] API response capture failed: ${classifyError('browser:playwright', error)}`);
+      }
     }
   });
 
@@ -269,8 +272,8 @@ async function navigateAndExtract(
             // Will extract content at the end
             break;
         }
-      } catch {
-        // Continue with remaining steps even if one fails
+      } catch (error) {
+        console.warn(`[browser] Navigation step failed: ${classifyError('browser:playwright', error)}`);
       }
     }
 
@@ -292,7 +295,7 @@ async function navigateAndExtract(
       url: source.url,
       content: '',
       contentType: 'html',
-      error: String(error),
+      error: classifyError('browser:playwright', error),
     };
   } finally {
     await context.close();

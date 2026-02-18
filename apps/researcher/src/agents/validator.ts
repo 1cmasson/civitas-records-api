@@ -6,6 +6,7 @@
  */
 
 import { createLLM } from '../lib/llm.js';
+import { classifyError } from '../lib/research-error.js';
 import type { ResearchAgentState, ExtractedRecord, ReviewPayload } from '../lib/types.js';
 
 const VALIDATOR_SYSTEM_PROMPT = `You are a civic data validation specialist. Review extracted records for quality and accuracy.
@@ -100,7 +101,7 @@ export async function validatorAgent(state: ResearchAgentState): Promise<Partial
     };
   } catch (error) {
     return {
-      errors: [`Validation failed: ${String(error)}`],
+      errors: [classifyError('llm:validator', error)],
       currentStep: 'validation_failed',
     };
   }

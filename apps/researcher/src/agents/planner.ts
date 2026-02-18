@@ -7,6 +7,8 @@
 
 import { createLLM } from '../lib/llm.js';
 import { extractJSON } from '../lib/parse-json.js';
+import { getRegisteredSources } from '../lib/source-lookup.js';
+import { classifyError } from '../lib/research-error.js';
 import type { ResearchAgentState, ResearchPlan } from '../lib/types.js';
 
 const PLANNER_SYSTEM_PROMPT = `You are a civic data research planner. Given a user's query about public government data, 
@@ -52,7 +54,28 @@ Respond ONLY with valid JSON, no markdown.`;
 export async function plannerAgent(state: ResearchAgentState): Promise<Partial<ResearchAgentState>> {
   const llm = createLLM('planner');
 
-  const userMessage = buildUserMessage(state);
+  // Map task domains to data categories for source lookup
+  const domainToCategoryMap: Record<string, string> = {
+    contributions: 'campaign_finance',
+    elections: 'campaign_finance',
+    contracts: 'contracts',
+    budgets: 'budgets',
+    employment: 'employment',
+    meetings: 'meetings',
+  };
+  const dataCategories = [
+    ...new Set(
+      state.input.domains
+        .map((d) => domainToCategoryMap[d])
+        .filter((c): c is string => c != null),
+    ),
+  ];
+
+  const registeredSources = await getRegisteredSources(
+    dataCategories.length > 0 ? { dataCategories } : undefined,
+  );
+
+  const userMessage = buildUserMessage(state, registeredSources);
 
   const response = await llm.invoke([
     { role: 'system', content: PLANNER_SYSTEM_PROMPT },
@@ -69,13 +92,16 @@ export async function plannerAgent(state: ResearchAgentState): Promise<Partial<R
     };
   } catch (error) {
     return {
-      errors: [`Planner failed to produce valid plan: ${String(error)}`],
+      errors: [classifyError('llm:planner', error)],
       currentStep: 'planning_failed',
     };
   }
 }
 
-function buildUserMessage(state: ResearchAgentState): string {
+function buildUserMessage(
+  state: ResearchAgentState,
+  registeredSources: Awaited<ReturnType<typeof getRegisteredSources>>,
+): string {
   const { input } = state;
   let msg = `Research query: "${input.query}"`;
 
@@ -89,6 +115,15 @@ function buildUserMessage(state: ResearchAgentState): string {
     const parts = [input.region.city, input.region.county, input.region.state].filter(Boolean);
     if (parts.length > 0) {
       msg += `\nRegion: ${parts.join(', ')}`;
+    }
+  }
+
+  if (registeredSources.length > 0) {
+    msg += `\n\nKnown Data Sources (include these in your research steps when relevant):`;
+    for (const src of registeredSources) {
+      msg += `\n- ${src.name}`;
+      if (src.baseUrl) msg += ` — ${src.baseUrl}`;
+      if (src.description) msg += `\n  ${src.description}`;
     }
   }
 
