@@ -23,12 +23,12 @@ function getConfig(): LLMConfig {
   return {
     apiKey,
     baseURL: process.env['OPENROUTER_BASE_URL'] ?? 'https://openrouter.ai/api/v1',
-    defaultModel: process.env['OPENROUTER_DEFAULT_MODEL'] ?? 'anthropic/claude-sonnet-4',
+    defaultModel: process.env['OPENROUTER_DEFAULT_MODEL'] ?? 'anthropic/claude-opus-4.6',
     models: {
-      planner: process.env['OPENROUTER_PLANNER_MODEL'] ?? 'anthropic/claude-sonnet-4',
-      researcher: process.env['OPENROUTER_RESEARCHER_MODEL'] ?? 'anthropic/claude-sonnet-4',
+      planner: process.env['OPENROUTER_PLANNER_MODEL'] ?? 'anthropic/claude-opus-4.6',
+      researcher: process.env['OPENROUTER_RESEARCHER_MODEL'] ?? 'anthropic/claude-opus-4.6',
       extractor: process.env['OPENROUTER_EXTRACTOR_MODEL'] ?? 'anthropic/claude-opus-4.6',
-      validator: process.env['OPENROUTER_VALIDATOR_MODEL'] ?? 'anthropic/claude-sonnet-4',
+      validator: process.env['OPENROUTER_VALIDATOR_MODEL'] ?? 'anthropic/claude-opus-4.6',
     },
   };
 }
