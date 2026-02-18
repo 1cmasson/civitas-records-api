@@ -22,6 +22,17 @@ const envSchema = z.object({
   
   // Browser
   BROWSER_POOL_SIZE: z.coerce.number().int().positive().default(3),
+
+  // OpenRouter (for researcher agent)
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_BASE_URL: z.string().url().default('https://openrouter.ai/api/v1'),
+  OPENROUTER_DEFAULT_MODEL: z.string().default('anthropic/claude-sonnet-4'),
+
+  // Researcher
+  RESEARCHER_API_URL: z.string().url().optional(),
+
+  // Tavily (web search for researcher agent)
+  TAVILY_API_KEY: z.string().optional(),
   
   // Environment
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
