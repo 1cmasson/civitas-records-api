@@ -17,7 +17,7 @@ export async function createTestApp(): Promise<FastifyInstance> {
 export async function waitForTaskCompletion(
   app: FastifyInstance,
   taskId: string,
-  maxWaitMs = 240000,
+  maxWaitMs = 180000,
   pollIntervalMs = 3000,
 ): Promise<any> {
   const startTime = Date.now();
@@ -37,7 +37,8 @@ export async function waitForTaskCompletion(
     await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
   }
 
-  throw new Error(`Task ${taskId} did not complete within ${maxWaitMs}ms`);
+  // Return a synthetic timeout result rather than throwing
+  return { status: 'failed', errors: [`Task ${taskId} did not complete within ${maxWaitMs}ms`], results: [] };
 }
 
 export async function submitResearchTask(

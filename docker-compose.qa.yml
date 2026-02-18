@@ -13,7 +13,7 @@ services:
       POSTGRES_PASSWORD: qapassword
     volumes:
       - postgres_qa_data:/var/lib/postgresql/data
-      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./infrastructure/postgres/init-qa.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     ports:
       - "5433:5432"
     healthcheck:
