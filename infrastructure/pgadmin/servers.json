@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Civitas QA",
+      "Group": "Servers",
+      "Host": "civitas-postgres-qa",
+      "Port": 5432,
+      "MaintenanceDB": "civitas_qa",
+      "Username": "civitas",
+      "SSLMode": "prefer",
+      "PassFile": "/pgpass"
+    }
+  }
+}

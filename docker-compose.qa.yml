@@ -36,6 +36,25 @@ services:
       timeout: 5s
       retries: 5
 
+  pgadmin-qa:
+    image: dpage/pgadmin4:latest
+    container_name: civitas-pgadmin-qa
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@civitas.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_LISTEN_PORT: 5050
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+    ports:
+      - "5050:5050"
+    depends_on:
+      postgres-qa:
+        condition: service_healthy
+    volumes:
+      - pgadmin_qa_data:/var/lib/pgadmin
+      - ./infrastructure/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./infrastructure/pgadmin/pgpass:/pgpass:ro
+
 volumes:
   postgres_qa_data:
   redis_qa_data:
+  pgadmin_qa_data:
