@@ -18,6 +18,7 @@
     "migrate": "tsx src/migrate.ts",
     "push": "drizzle-kit push",
     "seed": "tsx src/seed.ts",
+    "seed:sources": "tsx src/seed-sources.ts",
     "studio": "drizzle-kit studio"
   },
   "dependencies": {
