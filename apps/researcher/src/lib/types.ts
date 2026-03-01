@@ -34,6 +34,7 @@ export type ResearchTaskStatus =
   | 'pending'
   | 'planning'
   | 'researching'
+  | 'browsing'
   | 'extracting'
   | 'validating'
   | 'awaiting_review'

@@ -8,7 +8,7 @@ import { CreateTaskForm } from "@/components/create-task-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { api, type TaskListItem } from "@/lib/api";
-import { Plus, RefreshCw, Clock } from "lucide-react";
+import { Plus, RefreshCw, Clock, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 function formatDate(iso: string): string {
@@ -44,6 +44,17 @@ export default function TaskListPage() {
 
   const handleCreated = (taskId: string) => {
     router.push(`/tasks/${taskId}`);
+  };
+
+  const handleDelete = async (e: React.MouseEvent, taskId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await api.deleteTask(taskId);
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    } catch (err) {
+      console.error("Failed to delete task:", err);
+    }
   };
 
   return (
@@ -90,7 +101,16 @@ export default function TaskListPage() {
                       <CardTitle className="text-base font-medium leading-snug">
                         {task.query}
                       </CardTitle>
-                      <StatusBadge status={task.status} />
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status={task.status} />
+                        <button
+                          onClick={(e) => handleDelete(e, task.id)}
+                          className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded"
+                          title="Delete task"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent>

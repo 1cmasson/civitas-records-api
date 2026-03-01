@@ -140,4 +140,13 @@ export class TaskRepository {
       })
       .where(eq(researchTasks.id, id));
   }
+
+  /** Delete a task by ID. Returns true if a row was deleted. */
+  async delete(id: string): Promise<boolean> {
+    const rows = await db
+      .delete(researchTasks)
+      .where(eq(researchTasks.id, id))
+      .returning({ id: researchTasks.id });
+    return rows.length > 0;
+  }
 }

@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { createLLM } from '../lib/llm.js';
 import { extractJSON } from '../lib/parse-json.js';
 import { classifyError } from '../lib/research-error.js';
+import { progressEmitter } from '../lib/progress-emitter.js';
 import type { ResearchAgentState, DiscoveredSource } from '../lib/types.js';
 import { HumanMessage, SystemMessage, ToolMessage } from '@langchain/core/messages';
 
@@ -152,6 +153,14 @@ export async function webResearcherAgent(state: ResearchAgentState): Promise<Par
     // Execute each tool call and add results
     for (const toolCall of response.tool_calls) {
       if (toolCall.name === 'web_search') {
+        const searchQuery = (toolCall.args as { query: string }).query;
+        progressEmitter.emitProgress(state.taskId, {
+          taskId: state.taskId,
+          agent: 'web_researcher',
+          step: 'progress',
+          message: `Searching: "${searchQuery}"`,
+          timestamp: new Date().toISOString(),
+        });
         const result = await webSearchTool.invoke(toolCall.args as { query: string });
         const resultStr = typeof result === 'string' ? result : JSON.stringify(result);
         messages.push(new ToolMessage({

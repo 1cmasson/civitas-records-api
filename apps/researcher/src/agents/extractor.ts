@@ -8,6 +8,7 @@
 import { createLLM } from '../lib/llm.js';
 import { extractJSON } from '../lib/parse-json.js';
 import { classifyError } from '../lib/research-error.js';
+import { progressEmitter } from '../lib/progress-emitter.js';
 import type { ResearchAgentState, ExtractedRecord } from '../lib/types.js';
 import { randomUUID } from 'node:crypto';
 
@@ -73,6 +74,14 @@ export async function extractorAgent(state: ResearchAgentState): Promise<Partial
 
   for (const result of browserResults) {
     if (result.error || result.content.length < 50) continue;
+
+    progressEmitter.emitProgress(state.taskId, {
+      taskId: state.taskId,
+      agent: 'extractor',
+      step: 'progress',
+      message: `Extracting data from: ${result.url}`,
+      timestamp: new Date().toISOString(),
+    });
 
     // Try structured extraction first for JSON/API data
     if (result.contentType === 'json') {

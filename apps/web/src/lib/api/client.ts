@@ -61,6 +61,15 @@ export const liveAdapter: ApiAdapter = {
     });
   },
 
+  async deleteTask(id: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/research/tasks/${id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`API error: ${res.status}`);
+    }
+  },
+
   streamProgress(
     taskId: string,
     onEvent: (event: ProgressEvent) => void,

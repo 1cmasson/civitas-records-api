@@ -314,6 +314,12 @@ export const mockAdapter: ApiAdapter = {
     task.updatedAt = new Date().toISOString();
   },
 
+  async deleteTask(id: string): Promise<void> {
+    await delay(200);
+    if (!store.has(id)) throw new Error(`Task ${id} not found`);
+    store.delete(id);
+  },
+
   streamProgress(
     taskId: string,
     onEvent: (event: ProgressEvent) => void,

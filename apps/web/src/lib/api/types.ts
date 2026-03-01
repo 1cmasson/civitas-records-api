@@ -160,6 +160,7 @@ export interface ApiAdapter {
   createTask(input: ResearchTaskInput): Promise<{ taskId: string }>;
   approveTask(id: string, notes?: string): Promise<void>;
   rejectTask(id: string, notes?: string): Promise<void>;
+  deleteTask(id: string): Promise<void>;
   streamProgress(
     taskId: string,
     onEvent: (event: ProgressEvent) => void,

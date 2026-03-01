@@ -6,6 +6,7 @@
  */
 
 import { createLLM } from '../lib/llm.js';
+import { extractJSON } from '../lib/parse-json.js';
 import { classifyError } from '../lib/research-error.js';
 import type { ResearchAgentState, ExtractedRecord, ReviewPayload } from '../lib/types.js';
 
@@ -79,7 +80,7 @@ export async function validatorAgent(state: ResearchAgentState): Promise<Partial
     ]);
 
     const content = typeof response.content === 'string' ? response.content : JSON.stringify(response.content);
-    const result: ValidationResult = JSON.parse(content);
+    const result: ValidationResult = extractJSON<ValidationResult>(content);
 
     const validationIssues = result.rejectedRecords.map(
       r => `Record ${r.id} rejected: ${r.reason}`

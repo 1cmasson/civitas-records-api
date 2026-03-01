@@ -9,6 +9,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { createLLM } from '../lib/llm.js';
 import { extractJSON } from '../lib/parse-json.js';
 import { classifyError } from '../lib/research-error.js';
+import { progressEmitter } from '../lib/progress-emitter.js';
 import type { ResearchAgentState, BrowserResult, DiscoveredSource } from '../lib/types.js';
 
 let browserInstance: Browser | null = null;
@@ -254,7 +255,13 @@ async function navigateAndExtract(
             break;
           case 'fill':
             if (step.selector && step.value !== undefined) {
-              await page.fill(step.selector, step.value);
+              const el = page.locator(step.selector);
+              const tag = await el.evaluate(e => e.tagName.toLowerCase()).catch(() => 'input');
+              if (tag === 'select') {
+                await el.selectOption(step.value);
+              } else {
+                await page.fill(step.selector, step.value);
+              }
             }
             break;
           case 'click':
@@ -346,6 +353,13 @@ export async function browserAgent(state: ResearchAgentState): Promise<Partial<R
   const results: BrowserResult[] = [];
 
   for (const source of sortedSources) {
+    progressEmitter.emitProgress(state.taskId, {
+      taskId: state.taskId,
+      agent: 'browser',
+      step: 'progress',
+      message: `Browsing: ${source.title || source.url}`,
+      timestamp: new Date().toISOString(),
+    });
     const result = await navigateAndExtract(
       source,
       plan.entityName,
